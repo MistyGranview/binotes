@@ -1,0 +1,82 @@
+/**
+ * 编辑区域样式
+ * 文本编辑、预览、手写画布
+ */
+
+/* 预览区域：Markdown 渲染 */
+#preview-area {
+  flex: 1;
+  overflow-y: auto;
+  max-width: none;
+  line-height: 1.7;
+}
+
+#preview-area.prose blockquote {
+  border-left: 4px solid #3b82f6; /* 蓝色竖线强调引用 */
+  padding-left: 1rem;
+  font-style: italic;
+  color: #1f2937;
+  background: #f9fafb;
+  margin: 1rem 0;
+}
+
+#preview-area ul {
+  list-style-type: disc !important;
+  padding-left: 1.5rem !important;
+  margin-bottom: 1rem;
+}
+
+#preview-area ul ul {
+  list-style-type: circle !important;
+}
+
+#preview-area ul ul ul {
+  list-style-type: square !important;
+}
+
+#preview-area ol {
+  list-style-type: decimal !important;
+  padding-left: 1.5rem !important;
+  margin-bottom: 1rem;
+}
+
+#preview-area li {
+  display: list-item !important;
+}
+
+#preview-area h1 {
+  font-size: 2em;
+  font-weight: bold;
+}
+#preview-area h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+  border-bottom: 1px solid #e5e7eb;
+}
+#preview-area h3 {
+  font-size: 1.25em;
+  font-weight: bold;
+}
+
+/* 手写画布容器 */
+#handwriting-canvas-container {
+  display: none;
+  flex: 1;
+  overflow-y: auto;
+  background: #f1f5f9;
+  padding: 20px 0;
+}
+
+#hw-canvas {
+  cursor: crosshair;
+  display: block;
+  background: #fff;
+  margin: 0 auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  touch-action: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  pointer-events: auto;
+}

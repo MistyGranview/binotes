@@ -1,0 +1,102 @@
+/**
+ * 主样式
+ * 黑白风格、基础布局
+ */
+
+:root {
+  --dreamy-gradient: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  --glass-white: rgba(255, 255, 255, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+html {
+  height: 100%;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+}
+
+/* 右侧编辑区：黑白风格 */
+#editor-container {
+  flex: 1;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 工具栏容器 */
+#editor-container header {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+#editor-container header::-webkit-scrollbar {
+  height: 4px;
+}
+
+#editor-container header::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#editor-container header::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 20px;
+}
+
+/* 文本编辑工具栏 */
+#text-toolbar {
+  flex-wrap: nowrap;
+}
+
+/* 手写编辑工具栏 */
+#hw-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+#hw-toolbar::-webkit-scrollbar {
+  height: 4px;
+}
+
+#hw-toolbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#hw-toolbar::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 20px;
+}
+
+/* 工具栏图标：简洁线性 */
+.active-icon {
+  color: #1f2937 !important;
+  background: #f3f4f6 !important;
+  border-radius: 8px;
+}
+
+/* 无滚动条 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}

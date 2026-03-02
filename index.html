@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DreamyNotes - 个人笔记</title>
+  <!-- 依赖：Markdown 解析、ZIP 打包、图标（必须用 UMD 构建才能在浏览器中显示） -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.552.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 样式 -->
+  <link rel="stylesheet" href="src/css/main.css" />
+  <link rel="stylesheet" href="src/css/sidebar.css" />
+  <link rel="stylesheet" href="src/css/editor.css" />
+  <link rel="stylesheet" href="src/css/resizer.css" />
+  <link rel="stylesheet" href="src/css/dialog.css" />
+</head>
+<body class="flex">
+
+  <!-- 导出/确认弹窗 -->
+  <div id="custom-dialog-overlay">
+    <div class="dialog-box">
+      <h3 id="dialog-title" class="text-xl font-bold mb-2 text-gray-800">导出选项</h3>
+      <p id="dialog-msg" class="text-gray-500 mb-6 text-sm"></p>
+      <div id="dialog-buttons" class="flex flex-col gap-3"></div>
+      <button onclick="closeDialog(null)" class="mt-4 text-gray-400 text-xs hover:underline">放弃</button>
+    </div>
+  </div>
+
+  <!-- 左侧管理栏 -->
+  <aside id="sidebar" style="width: 252px;">
+    <div class="h-full flex flex-col">
+      <!-- 网站图标 -->
+      <div class="p-10 w-full flex justify-center">
+        <img src="icon.png" alt="Logo" class="sidebar-logo max-w-[100px] h-auto rounded-xl"
+          onerror="this.src='https://via.placeholder.com/100/e0f2fe/0369a1?text=Notes'" />
+      </div>
+      <!-- 新建笔记 -->
+      <div class="px-4 mb-4">
+        <button onclick="createNewNote()" class="glass-btn w-full py-3 rounded-xl flex items-center justify-center gap-2 text-blue-800 font-semibold shadow-sm">
+          <i data-lucide="plus" class="w-5 h-5"></i> 新建笔记
+        </button>
+      </div>
+      <!-- 三个功能键：勾选、删除、导出 -->
+      <div class="px-4 flex justify-between mb-4 gap-2">
+        <button onclick="toggleSelectMode()" class="glass-btn flex-1 p-2 rounded-lg flex justify-center" id="btn-select" title="选择模式">
+          <i data-lucide="check-square" class="w-5 h-5"></i>
+        </button>
+        <button onclick="deleteSelected()" class="glass-btn flex-1 p-2 rounded-lg flex justify-center text-red-500" title="删除">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </button>
+        <button onclick="exportSelected()" class="glass-btn flex-1 p-2 rounded-lg flex justify-center text-blue-700" title="导出">
+          <i data-lucide="download" class="w-5 h-5"></i>
+        </button>
+      </div>
+      
+      <!-- 登录/注册按钮 -->
+      <div class="px-4 mb-4">
+        <button id="auth-button" class="glass-btn w-full py-2 rounded-xl flex items-center justify-center gap-2 text-blue-800 font-medium shadow-sm">
+          <i data-lucide="user" class="w-4 h-4"></i> 登录/注册
+        </button>
+      </div>
+      <!-- 笔记本列表 -->
+      <div id="note-list" class="flex-1 overflow-y-auto px-2 space-y-1 no-scrollbar"></div>
+      <!-- 分页 -->
+      <div class="pagination-bar flex items-center justify-between text-blue-800 font-medium">
+        <button onclick="changePage(-1)" class="p-1 hover:bg-white/40 rounded-full"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+        <span id="page-info" class="text-sm">1 / 1</span>
+        <button onclick="changePage(1)" class="p-1 hover:bg-white/40 rounded-full"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+      </div>
+    </div>
+    <div id="resizer"><i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i></div>
+  </aside>
+
+  <!-- 右侧编辑区域 -->
+  <main id="editor-container">
+    <header class="border-b px-4 py-2 flex items-center gap-2 flex-wrap">
+      <!-- 月亮：关灯/开灯 -->
+      <button onclick="toggleSidebarVisibility()" id="moon-toggle" class="p-2 hover:bg-gray-100 rounded-lg" title="关灯模式">
+        <i data-lucide="moon" class="w-5 h-5"></i>
+      </button>
+      <!-- 铅笔：切换手写模式 -->
+      <button onclick="toggleHandwriting()" id="hw-toggle-btn" class="p-2 hover:bg-gray-100 rounded-lg" title="手写模式">
+        <i data-lucide="pencil" class="w-5 h-5"></i>
+      </button>
+      <div class="h-6 w-[1px] bg-gray-200 mx-2"></div>
+
+      <!-- 文本编辑工具栏 -->
+      <div id="text-toolbar" class="flex items-center gap-1">
+        <button onclick="applyStyle('bold')" class="p-2 hover:bg-gray-100 rounded" title="加粗"><i data-lucide="bold" class="w-4 h-4"></i></button>
+        <button onclick="applyStyle('italic')" class="p-2 hover:bg-gray-100 rounded" title="斜体"><i data-lucide="italic" class="w-4 h-4"></i></button>
+        <button onclick="applyStyle('strike')" class="p-2 hover:bg-gray-100 rounded" title="划去"><i data-lucide="strikethrough" class="w-4 h-4"></i></button>
+        <button onclick="applyStyle('quote')" class="p-2 hover:bg-gray-100 rounded" title="引用（支持多行）"><i data-lucide="quote" class="w-4 h-4"></i></button>
+        <button onclick="applyStyle('list')" class="p-2 hover:bg-gray-100 rounded" title="项目列表（支持多行）"><i data-lucide="list" class="w-4 h-4"></i></button>
+        <!-- 列表缩进/提升层级 -->
+        <button onclick="indentLine()" id="btn-indent" class="p-2 hover:bg-gray-100 rounded" title="设为子级 (Tab)">
+          <i data-lucide="corner-down-right" class="w-4 h-4"></i>
+        </button>
+        <button onclick="outdentLine()" id="btn-outdent" class="p-2 hover:bg-gray-100 rounded" title="回到母级 (Shift+Tab)">
+          <i data-lucide="corner-up-left" class="w-4 h-4"></i>
+        </button>
+        <!-- 行间距调节 -->
+        <button onclick="increaseLineHeight()" class="p-2 hover:bg-gray-100 rounded" title="加大行间距">
+          <i data-lucide="arrow-up" class="w-4 h-4"></i>
+        </button>
+        <button onclick="decreaseLineHeight()" class="p-2 hover:bg-gray-100 rounded" title="减小行间距">
+          <i data-lucide="arrow-down" class="w-4 h-4"></i>
+        </button>
+        <button onclick="togglePreviewMode()" id="preview-btn" class="p-2 hover:bg-gray-100 rounded ml-2" title="预览">
+          <i data-lucide="eye" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 手写编辑工具栏 -->
+      <div id="hw-toolbar" class="hidden flex items-center gap-4 flex-wrap">
+        <div class="flex bg-gray-100 p-1 rounded-lg">
+          <button onclick="setHwBrush('pen')" id="btn-pen" class="p-1.5 bg-white shadow-sm rounded-md"><i data-lucide="pen-tool" class="w-4 h-4"></i></button>
+          <button onclick="setHwBrush('eraser')" id="btn-eraser" class="p-1.5 rounded-md ml-1"><i data-lucide="eraser" class="w-4 h-4"></i></button>
+          <button onclick="toggleDrawingMode()" id="btn-drawing-toggle" class="p-1.5 rounded-md ml-1" title="关闭/开启绘图"><i data-lucide="toggle-left" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs">大小:</span>
+          <input type="range" min="1" max="15" value="3" id="stroke-slider" class="w-32" oninput="syncStroke(this.value)" />
+          <input type="number" min="1" max="15" value="3" id="stroke-num" class="w-10 border rounded text-center text-xs" oninput="syncStroke(this.value)" />
+        </div>
+        <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">
+          <button onclick="addHwPage()" class="p-1.5 hover:bg-white rounded-md" title="添加页"><i data-lucide="plus" class="w-4 h-4"></i></button>
+          <div class="flex items-center px-2 gap-2 border-x border-gray-300">
+            <button onclick="switchHwPage(-1)" class="p-1 hover:text-gray-600"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <span id="hw-page-display" class="text-xs font-bold min-w-[30px] text-center">1 / 1</span>
+            <button onclick="switchHwPage(1)" class="p-1 hover:text-gray-600"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          </div>
+          <button onclick="deleteHwPage()" class="p-1.5 hover:bg-white text-red-400 rounded-md" title="删除当前页"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <button onclick="clearCanvas()" class="text-gray-400 hover:text-red-500 p-1" title="清空当前页"><i data-lucide="trash" class="w-4 h-4"></i></button>
+        <button onclick="exportCanvas()" class="text-green-600 p-1" title="导出当前页"><i data-lucide="image" class="w-4 h-4"></i></button>
+      </div>
+    </header>
+
+    <!-- 标题输入 -->
+    <div class="px-8 py-4">
+      <input type="text" id="note-title" class="w-full text-3xl font-bold outline-none border-none placeholder-gray-200"
+        placeholder="标题" oninput="syncTitle(this.value)" />
+    </div>
+
+    <!-- 文本编辑区 -->
+    <div id="text-editor-area" class="flex-1 flex flex-col px-8 pb-8 min-h-0">
+      <textarea id="markdown-input" spellcheck="false"
+        class="flex-1 w-full resize-none outline-none leading-relaxed text-lg text-gray-700 min-h-[200px]"></textarea>
+      <div id="preview-area" class="flex-1 overflow-y-auto prose prose-slate max-w-none hidden"></div>
+    </div>
+
+    <!-- 手写画布区 -->
+    <div id="handwriting-canvas-container" class="no-scrollbar">
+      <canvas id="hw-canvas"></canvas>
+    </div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+  <!-- 图标渲染 + 通过 file:// 打开时的提示 -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.location.protocol === 'file:') {
+        document.body.innerHTML = '<div style="padding:2rem;font-family:sans-serif;max-width:500px;margin:2rem auto;">' +
+          '<h1 style="color:#b91c1c;">请使用本地服务器打开</h1>' +
+          '<p>直接打开 HTML 文件无法使用（浏览器限制）。请在项目文件夹中打开终端，运行：</p>' +
+          '<pre style="background:#f3f4f6;padding:1rem;border-radius:8px;">npx serve .</pre>' +
+          '<p>然后在浏览器中访问显示的地址（如 http://localhost:3000）。</p></div>';
+        return;
+      }
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

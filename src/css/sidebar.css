@@ -1,0 +1,71 @@
+/**
+ * 左侧管理栏样式
+ * 渐变浅蓝背景、透明白色圆角按钮
+ */
+
+#sidebar {
+  background: var(--dreamy-gradient);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(255, 255, 255, 0.3);
+  will-change: width;
+  flex-shrink: 0;
+}
+
+/* 功能按钮：透明白色圆角 */
+.glass-btn {
+  background: var(--glass-white);
+  backdrop-filter: blur(4px);
+  transition: all 0.2s;
+  border: none;
+  cursor: pointer;
+}
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* 网站图标 */
+.sidebar-logo {
+  transform: scale(1.75);
+  transition: transform 0.3s;
+}
+
+/* 分页栏 */
+.pagination-bar {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(5px);
+  border-radius: 15px;
+  margin: 10px;
+  padding: 5px 15px;
+}
+
+/* 关灯模式：侧边栏隐藏 */
+#sidebar.sidebar-hidden {
+  width: 0 !important;
+  min-width: 0 !important;
+  overflow: hidden;
+}
+
+/* 移动端：侧边栏为上层图层覆盖 */
+@media (max-width: 767px) {
+  #sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    z-index: 100;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+  }
+
+  #sidebar.mobile-overlay {
+    width: 100% !important;
+    max-width: 320px;
+  }
+
+  #sidebar.sidebar-hidden.mobile-overlay {
+    width: 0 !important;
+    min-width: 0 !important;
+  }
+}
